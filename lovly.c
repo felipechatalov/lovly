@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lexer/lexer.h"
+#include "parser/parser.h"
 
 bool INTERACTIVE_MODE = false;
 
@@ -17,6 +18,43 @@ bool INTERACTIVE_MODE = false;
 //   }
 //   return i;
 // }
+
+bool value_matches_data_type(Token *value, Token *type) {
+  return (value->kind == TOKEN_NUMBER && type->kind == TOKEN_INT_TYPE) ||
+         (value->kind == TOKEN_FLOAT && type->kind == TOKEN_FLOAT_TYPE) ||
+         (value->kind == TOKEN_STRING && type->kind == TOKEN_STRING_TYPE) ||
+         (type->kind == TOKEN_VOID_TYPE);
+}
+
+bool is_data_type(Token *tkn) {
+  return tkn->kind == TOKEN_INT_TYPE || tkn->kind == TOKEN_FLOAT_TYPE ||
+         tkn->kind == TOKEN_STRING_TYPE || tkn->kind == TOKEN_VOID_TYPE;
+}
+
+bool handle_float_declaration(Token *symbol, Token *value) {
+  printf("handle_float_declaration(Token* %.*s, Token* %.*s)",
+         (int)symbol->text_len, symbol->text, (int)value->text_len,
+         value->text);
+  return true;
+}
+bool handle_string_declaration(Token *symbol, Token *value) {
+  printf("handle_string_declaration(Token* %.*s, Token* %.*s)",
+         (int)symbol->text_len, symbol->text, (int)value->text_len,
+         value->text);
+  return true;
+}
+bool handle_void_declaration(Token *symbol, Token *value) {
+  printf("handle_void_declaration(Token* %.*s, Token* %.*s)",
+         (int)symbol->text_len, symbol->text, (int)value->text_len,
+         value->text);
+  return true;
+}
+bool handle_int_declaration(Token *symbol, Token *value) {
+  printf("handle_int_declaration(Token* %.*s, Token* %.*s)",
+         (int)symbol->text_len, symbol->text, (int)value->text_len,
+         value->text);
+  return true;
+}
 
 int main(int argc, char *argv[]) {
   char *file_path = NULL;
@@ -69,10 +107,56 @@ int main(int argc, char *argv[]) {
 
       Lexer lexer = lexer_new("stdin", p, length);
       Token tkn = lexer_next_token(&lexer);
-      Token statement_token_stack[1024];
+      // Token statement_token_stack[1024];
       while (tkn.kind != TOKEN_EOF) {
-        printf("%s, ", token_kind_to_name(tkn.kind));
+        // printf("%s, ", token_kind_to_name(tkn.kind));
+        if (is_data_type(&tkn)) {
+          Token type = tkn;
 
+          tkn = lexer_next_token(&lexer);
+          if (tkn.kind == TOKEN_SYMBOL) {
+            Token symbol = tkn;
+
+            tkn = lexer_next_token(&lexer);
+            if (tkn.kind == TOKEN_EQUALS) {
+
+              Token value = lexer_next_token(&lexer);
+              if (!value_matches_data_type(&value, &type)) {
+                printf("Value '%.*s' does not match '%.*s' type\n",
+                       (int)value.text_len, value.text, (int)type.text_len,
+                       type.text);
+                goto _skip_parse;
+              }
+              if (lexer_next_token(&lexer).kind != TOKEN_SEMI_COLON) {
+                printf("Expected ';' after '%.*s' value\n", (int)value.text_len,
+                       value.text);
+                goto _skip_parse;
+              }
+
+              printf("parsed: Declaration -> %.*s %.*s = %.*s\n",
+                     (int)type.text_len, type.text, (int)symbol.text_len,
+                     symbol.text, (int)value.text_len, value.text);
+              switch (type.kind) {
+              case TOKEN_INT_TYPE:
+                handle_int_declaration(&symbol, &value);
+                break;
+              case TOKEN_FLOAT_TYPE:
+                handle_float_declaration(&symbol, &value);
+                break;
+              case TOKEN_STRING_TYPE:
+                handle_string_declaration(&symbol, &value);
+                break;
+              case TOKEN_VOID_TYPE:
+                handle_void_declaration(&symbol, &value);
+                break;
+              default:
+                break;
+              }
+            }
+          }
+        }
+
+      _skip_parse:
         tkn = lexer_next_token(&lexer);
       }
       printf("\n");
@@ -104,8 +188,8 @@ int main(int argc, char *argv[]) {
   t = lexer_next_token(&lexer);
 
   while (t.kind != TOKEN_EOF) {
-    // printf("%.*s %s [%lu,%lu] len: %lu\n", (int)t.text_len, t.text,
-    //        token_kind_to_name(t.kind), t.line, t.col, t.text_len);
+    printf("%.*s %s [%lu,%lu] len: %lu\n", (int)t.text_len, t.text,
+           token_kind_to_name(t.kind), t.line, t.col, t.text_len);
 
     t = lexer_next_token(&lexer);
   }

@@ -1,10 +1,10 @@
 CC = gcc
-CFLAGS = -Wall -g -Ilexer
+CFLAGS = -Wall -g 
 LDFLAGS = 
 TARGET = lovly
 
 # Source files with their paths
-SOURCES = lovly.c lexer/lexer.c
+SOURCES = lovly.c lexer/lexer.c parser/parser.c
 
 # Convert .c files to .o files (keep same name)
 OBJECTS = $(SOURCES:.c=.o)
