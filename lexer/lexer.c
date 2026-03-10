@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include <string.h>
 
 #define FLAG_DEBUG_LEXER
 #ifdef FLAG_DEBUG_LEXER
@@ -78,6 +79,26 @@ Lexer lexer_new(const char *filename, const char *content, size_t content_len) {
   lexer.bol = 0;
   lexer.cursor = 0;
   return lexer;
+}
+
+Lexer lexer_new_itpr(const char *filename) {
+  Lexer lexer = {0};
+  lexer.filename = filename;
+  lexer.content = "";
+  lexer.content_len = 0;
+  lexer.line = 1;
+  lexer.bol = 0;
+  lexer.cursor = 0;
+  return lexer;
+}
+
+bool lexer_add_content(Lexer *lexer, const char *content) {
+  lexer->content = content;
+  lexer->content_len = strlen(content);
+  lexer->line = 1;
+  lexer->bol = 0;
+  lexer->cursor = 0;
+  return true;
 }
 
 bool lexer_at_end(Lexer *lexer) { return lexer->cursor >= lexer->content_len; }
@@ -439,65 +460,25 @@ char *read_file(FILE *file) {
   return buffer;
 }
 
-// int main(int argc, char *argv[]) {
-//   char *file_path = TEST_FILE;
-//   printf("argc -> %d\n", argc);
-//   if (argc > 1) {
-//     // assume argcv[1] is a path to a file
-//     // else, use default TEST_FILE
-//     file_path = argv[1];
-//
-//     // for flags, check argv[2]..[n]
-//     for (size_t i = 2; i < argc; i++) {
-//       // Inverting the result because strcmp return 0 when strings are equal
-//       // for flags, check argv[2]..[n]
-//       if (!strcmp(argv[i], "-d")) {
-//         DEBUG_MODE = true;
-//       }
-//     }
-//   }
-//
-//   file = fopen(file_path, "r");
-//   if (file == NULL) {
-//     printf("File '%s' not found\n", file_path);
-//     return EXIT_FAILURE;
-//   }
-//
-//   char *content;
-//   content = read_file(file);
-//
-//   fclose(file);
-//   // const char *content = "#include \"stdio.h\"\n"
-//   //                       "\n"
-//   //                       "int main(int argc, char* argv[]){"
-//   //                       "  print(\"Hello World\");"
-//   //                       "  string variable = \"c\";"
-//   //                       "  float sec2 = 2.3;"
-//   //                       "  int mil = 1000000;"
-//   //                       "  return 0;"
-//   //                       "}";
-//
-//   Lexer lexer = lexer_new(file_path, content, strlen(content));
-//
-//   Token t;
-//   size_t tokens_index = 0;
-//   Token tokens[1024];
-//
-//   t = lexer_next_token(&lexer);
-//
-//   while (t.kind != TOKEN_EOF) {
-//     // fprintf(stderr, "%.*s %s\n", t.text_len, t.text,
-//     //         token_kind_to_name(t.kind));
-//     printf("%.*s %s [%lu,%lu] len: %lu\n", (int)t.text_len, t.text,
-//            token_kind_to_name(t.kind), t.line, t.col, t.text_len);
-//
-//     tokens[tokens_index] = t;
-//     tokens_index++;
-//     t = lexer_next_token(&lexer);
-//   }
-//
-//   printf("token_length=%lu\n", tokens_index);
-//
-//   free(content);
-//   return EXIT_SUCCESS;
-// }
+Token *lexer_to_array(Lexer *lexer) {
+  Token *tokens = malloc(sizeof(Token) * 1024);
+  size_t i = 0;
+  Token t = lexer_next_token(lexer);
+  while (t.kind != TOKEN_EOF) {
+    tokens[i++] = t;
+    t = lexer_next_token(lexer);
+  }
+  return tokens;
+}
+
+/* Return: heap allocated string
+ * Note: DONT FORGET TO FREE IT AFTER
+ */
+int token_to_string(char *buf, size_t buf_len, Token *token) {
+  int size = snprintf(
+      buf, buf_len,
+      "Token(.text='%.*s', .kind='%s', .col='%lu', .line='%lu', .offset='%lu')",
+      (int)token->text_len, token->text, token_kind_to_name(token->kind),
+      token->line, token->col, token->offset);
+  return size;
+}

@@ -91,8 +91,12 @@ typedef struct {
 bool lexer_at_end(Lexer *lexer);
 char lexer_peek(Lexer *lexer);
 Lexer lexer_new(const char *filename, const char *content, size_t content_len);
+Lexer lexer_new_itpr(const char *filename);
+bool lexer_add_content(Lexer *lexer, const char *content);
 Token lexer_next_token(Lexer *lexer);
 const char *token_kind_to_name(Token_kind token);
 char *read_file(FILE *file);
+Token *lexer_to_array(Lexer *lexer);
+int token_to_string(char *buf, size_t buf_len, Token *token);
 
 #endif // LEXER_H

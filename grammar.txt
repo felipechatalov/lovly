@@ -1,0 +1,4 @@
+statement -> declaration | assignment | expression
+declaration -> type (IDENTIFIER | assignment)
+assignment -> IDENTIFIER "=" expression
+expression -> NUMBER | IDENTIFIER
